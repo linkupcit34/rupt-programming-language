@@ -1,0 +1,4 @@
+rupt
+print("Compiler transpiler test")
+y = 100
+print(y)

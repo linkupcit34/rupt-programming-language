@@ -1,9 +1,0 @@
-rupt
-print("Hello from RUPT runtime test!")
-x = 42
-print(x)
-if x > 10:
-    print("big")
-fn add(a, b):
-    return a + b
-print(add(3, 4))

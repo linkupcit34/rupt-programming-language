@@ -29,6 +29,7 @@ CommandResult *cmd_bot_uninstall(int argc, char **argv);
 CommandResult *cmd_bot_doctor(int argc, char **argv);
 CommandResult *cmd_bot_connection(int argc, char **argv);
 CommandResult *cmd_bot_resources(int argc, char **argv);
+CommandResult *cmd_bot_Gleb_redeath(int argc, char **argv);
 
 static void print_help(void) {
     printf("RUPT Bot CLI v%s\n", RUPT_BOT_CLI_VERSION);
@@ -69,6 +70,8 @@ static void print_help(void) {
     printf("  doctor     Проверка системы\n");
     printf("  connection Проверка соединения\n");
     printf("  resources  Ресурсы бота\n\n");
+    printf("Восстановление:\n");
+    printf("  Gleb.redeath  Восстановить проект после Ulyana()\n\n");
 }
 
 int main(int argc, char **argv) {
@@ -149,6 +152,8 @@ int main(int argc, char **argv) {
         result = cmd_bot_connection(cmd_argc, cmd_argv);
     } else if (strcmp(command, "resources") == 0) {
         result = cmd_bot_resources(cmd_argc, cmd_argv);
+    } else if (strcmp(command, "Gleb.redeath") == 0) {
+        result = cmd_bot_Gleb_redeath(cmd_argc, cmd_argv);
     } else if (strcmp(command, "--version") == 0 || strcmp(command, "-v") == 0) {
         printf("RUPT Bot CLI v%s\n", RUPT_BOT_CLI_VERSION);
         result = cmd_result_create(true, "", 0);

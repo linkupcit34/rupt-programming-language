@@ -235,6 +235,11 @@ Value *eval_expr(ASTNode *node, Env *env) {
                         size_t l=strlen(buf); if (l>0 && buf[l-1]=='\n') buf[l-1]=0;
                         result = val_str(buf);
                     } else result = val_str("");
+                } else if (strcmp(fname,"huesosises")==0) {
+                    printf("Авторы Duzzter и RUPT:\n");
+                    printf("  nixx\n");
+                    printf("  about\n");
+                    result = val_null();
                 } else {
                     Value *fv = env_get(env, fname);
                     if (fv && fv->type==VAL_FUNC) {

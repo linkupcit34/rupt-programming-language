@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <stdlib.h>
 #include <string.h>
+#include <locale.h>
 
 static char *read_file(const char *path) {
     FILE *f = fopen(path, "rb");
@@ -46,6 +47,7 @@ static void repl(Env *env) {
 }
 
 int main(int argc, char **argv) {
+    setlocale(LC_ALL, "");
     SetConsoleOutputCP(65001);
     SetConsoleCP(65001);
     Env *env = env_new(NULL);

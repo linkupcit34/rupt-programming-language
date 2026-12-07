@@ -103,9 +103,9 @@ Lexer *lex_source(const char *src) {
         if (is2) { addtok(L,T_OP,two,0,sl,sc); pos+=2; col+=2; continue; }
         if (strchr("+-*/%<>=!&|",ch)) { char b[2]={ch,0}; addtok(L,T_OP,b,0,sl,sc); pos++; col++; continue; }
         if (strchr("()[]{}:,.@",ch)) { char b[2]={ch,0}; addtok(L,T_PUNCT,b,0,sl,sc); pos++; col++; continue; }
-        if (isalpha((unsigned char)ch) || ch=='_') {
+        if (isalpha((unsigned char)ch) || ch=='_' || (unsigned char)ch >= 0xC0) {
             char buf[256]; int bi=0;
-            while (pos<n && (isalnum((unsigned char)src[pos])||src[pos]=='_')) {
+            while (pos<n && (isalnum((unsigned char)src[pos])||src[pos]=='_' || (unsigned char)src[pos] >= 0x80)) {
                 if (bi<255) buf[bi++]=src[pos];
                 pos++; col++;
             }

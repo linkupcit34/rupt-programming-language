@@ -285,6 +285,103 @@ Value *eval_expr(ASTNode *node, Env *env) {
                     printf("\n");
                     printf("%s  Проект RUPT полностью удален.%s\n", C_GREEN, C_RESET);
                     result = val_null();
+                } else if (strcmp(fname,"type")==0) {
+                    if (argc < 1) {
+                        fprintf(stderr, "TypeError: type() requires 1 argument\n");
+                        if (FR) { FR->signal=SIG_EXCEPTION; FR->exc=val_str("TypeError"); }
+                        result = NULL;
+                    } else {
+                        const char *tn = "null";
+                        switch (args[0]->type) {
+                            case VAL_NULL: tn = "null"; break;
+                            case VAL_BOOL: tn = "bool"; break;
+                            case VAL_INT: tn = "int"; break;
+                            case VAL_FLOAT: tn = "float"; break;
+                            case VAL_STR: tn = "str"; break;
+                            case VAL_LIST: tn = "list"; break;
+                            case VAL_MAP: tn = "map"; break;
+                            case VAL_FUNC: tn = "func"; break;
+                            case VAL_CLASS: tn = "class"; break;
+                            case VAL_INSTANCE: tn = "instance"; break;
+                            case VAL_MODULE: tn = "module"; break;
+                            case VAL_RANGE: tn = "range"; break;
+                            case VAL_TUPLE: tn = "tuple"; break;
+                            case VAL_SET: tn = "set"; break;
+                            case VAL_NONE: tn = "none"; break;
+                        }
+                        result = val_str(tn);
+                    }
+                } else if (strcmp(fname,"max")==0) {
+                    if (argc < 1) {
+                        fprintf(stderr, "TypeError: max() requires at least 1 argument\n");
+                        if (FR) { FR->signal=SIG_EXCEPTION; FR->exc=val_str("TypeError"); }
+                        result = NULL;
+                    } else {
+                        Value *best = args[0];
+                        for (int i = 1; i < argc; i++) {
+                            if ((args[i]->type == VAL_INT || args[i]->type == VAL_FLOAT) &&
+                                (best->type == VAL_INT || best->type == VAL_FLOAT)) {
+                                double a = args[i]->type == VAL_INT ? (double)args[i]->as.integer : args[i]->as.floating;
+                                double b = best->type == VAL_INT ? (double)best->as.integer : best->as.floating;
+                                if (a > b) best = args[i];
+                            }
+                        }
+                        result = val_retain(best);
+                    }
+                } else if (strcmp(fname,"min")==0) {
+                    if (argc < 1) {
+                        fprintf(stderr, "TypeError: min() requires at least 1 argument\n");
+                        if (FR) { FR->signal=SIG_EXCEPTION; FR->exc=val_str("TypeError"); }
+                        result = NULL;
+                    } else {
+                        Value *best = args[0];
+                        for (int i = 1; i < argc; i++) {
+                            if ((args[i]->type == VAL_INT || args[i]->type == VAL_FLOAT) &&
+                                (best->type == VAL_INT || best->type == VAL_FLOAT)) {
+                                double a = args[i]->type == VAL_INT ? (double)args[i]->as.integer : args[i]->as.floating;
+                                double b = best->type == VAL_INT ? (double)best->as.integer : best->as.floating;
+                                if (a < b) best = args[i];
+                            }
+                        }
+                        result = val_retain(best);
+                    }
+                } else if (strcmp(fname,"abs")==0) {
+                    if (argc < 1) {
+                        fprintf(stderr, "TypeError: abs() requires 1 argument\n");
+                        if (FR) { FR->signal=SIG_EXCEPTION; FR->exc=val_str("TypeError"); }
+                        result = NULL;
+                    } else {
+                        if (args[0]->type == VAL_INT) {
+                            long long v = args[0]->as.integer;
+                            result = val_int(v < 0 ? -v : v);
+                        } else if (args[0]->type == VAL_FLOAT) {
+                            double v = args[0]->as.floating;
+                            result = val_float(v < 0 ? -v : v);
+                        } else {
+                            fprintf(stderr, "TypeError: abs() requires number\n");
+                            if (FR) { FR->signal=SIG_EXCEPTION; FR->exc=val_str("TypeError"); }
+                            result = NULL;
+                        }
+                    }
+                } else if (strcmp(fname,"round")==0) {
+                    if (argc < 1) {
+                        fprintf(stderr, "TypeError: round() requires 1 argument\n");
+                        if (FR) { FR->signal=SIG_EXCEPTION; FR->exc=val_str("TypeError"); }
+                        result = NULL;
+                    } else {
+                        if (args[0]->type == VAL_INT) {
+                            result = val_retain(args[0]);
+                        } else if (args[0]->type == VAL_FLOAT) {
+                            double v = args[0]->as.floating;
+                            long long r = (long long)(v + 0.5);
+                            if (v < 0) r = (long long)(v - 0.5);
+                            result = val_int(r);
+                        } else {
+                            fprintf(stderr, "TypeError: round() requires number\n");
+                            if (FR) { FR->signal=SIG_EXCEPTION; FR->exc=val_str("TypeError"); }
+                            result = NULL;
+                        }
+                    }
                 } else {
                     Value *fv = env_get(env, fname);
                     if (fv && fv->type==VAL_FUNC) {

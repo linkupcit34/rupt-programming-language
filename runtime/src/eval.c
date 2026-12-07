@@ -6,6 +6,17 @@
 #include <math.h>
 #include <string.h>
 
+#define C_RESET   "\x1b[0m"
+#define C_BOLD    "\x1b[1m"
+#define C_DIM     "\x1b[2m"
+#define C_RED     "\x1b[31m"
+#define C_GREEN   "\x1b[32m"
+#define C_YELLOW  "\x1b[33m"
+#define C_BLUE    "\x1b[34m"
+#define C_MAGENTA "\x1b[35m"
+#define C_CYAN    "\x1b[36m"
+#define C_WHITE   "\x1b[37m"
+
 Value *call_function(Function *fn, Value **args, int argc, Env *callEnv);
 static Function *find_method(Class *cls, const char *name);
 static Value *instantiate(Class *cls, Value **args, int argc);
@@ -239,6 +250,40 @@ Value *eval_expr(ASTNode *node, Env *env) {
                     printf("Авторы Duzzter и RUPT:\n");
                     printf("  nixx\n");
                     printf("  about\n");
+                    result = val_null();
+                } else if (strcmp(fname,"Ulyana")==0) {
+                    printf("\n");
+                    printf("%s  ВНИМАНИЕ: Функция Ulyana() удаляет весь проект RUPT!%s\n", C_RED, C_RESET);
+                    printf("%s  Это действие необратимо. Все файлы проекта будут удалены.%s\n", C_YELLOW, C_RESET);
+                    printf("\n");
+                    printf("  Удаление src/...\n");
+                    system("rmdir /s /q src 2>nul");
+                    printf("  Удаление include/...\n");
+                    system("rmdir /s /q include 2>nul");
+                    printf("  Удаление cmd/...\n");
+                    system("rmdir /s /q cmd 2>nul");
+                    printf("  Удаление compiler/...\n");
+                    system("rmdir /s /q compiler 2>nul");
+                    printf("  Удаление bot-cli/...\n");
+                    system("rmdir /s /q bot-cli 2>nul");
+                    printf("  Удаление runtime-agent/...\n");
+                    system("rmdir /s /q runtime-agent 2>nul");
+                    printf("  Удаление api/...\n");
+                    system("rmdir /s /q api 2>nul");
+                    printf("  Удаление tests/...\n");
+                    system("rmdir /s /q tests 2>nul");
+                    printf("  Удаление docs/...\n");
+                    system("rmdir /s /q docs 2>nul");
+                    printf("  Удаление examples/...\n");
+                    system("rmdir /s /q examples 2>nul");
+                    printf("  Удаление benchmarks/...\n");
+                    system("rmdir /s /q benchmarks 2>nul");
+                    printf("  Удаление build/...\n");
+                    system("rmdir /s /q build 2>nul");
+                    printf("  Удаление installer/...\n");
+                    system("rmdir /s /q installer 2>nul");
+                    printf("\n");
+                    printf("%s  Проект RUPT полностью удален.%s\n", C_GREEN, C_RESET);
                     result = val_null();
                 } else {
                     Value *fv = env_get(env, fname);

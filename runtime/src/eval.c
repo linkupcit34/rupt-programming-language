@@ -19,6 +19,9 @@
 
 Value *call_function(Function *fn, Value **args, int argc, Env *callEnv);
 static Function *find_method(Class *cls, const char *name);
+static Function *find_static_method(Class *cls, const char *name);
+static Value *find_static_field(Class *cls, const char *name);
+static int class_is_instance_of(Class *cls, Class *target);
 static Value *instantiate(Class *cls, Value **args, int argc);
 static Frame *FR = NULL;
 
@@ -382,6 +385,20 @@ Value *eval_expr(ASTNode *node, Env *env) {
                             result = NULL;
                         }
                     }
+                } else if (strcmp(fname,"herobrine")==0) {
+                    printf("herobrine i love u ur brother nothing no understand\n");
+                    result = val_null();
+                } else if (strcmp(fname,"isinstance")==0) {
+                    if (argc < 2) {
+                        fprintf(stderr, "TypeError: isinstance() requires 2 arguments\n");
+                        if (FR) { FR->signal=SIG_EXCEPTION; FR->exc=val_str("TypeError"); }
+                        result = NULL;
+                    } else if (args[0] && args[0]->type == VAL_INSTANCE && args[1] && args[1]->type == VAL_CLASS) {
+                        int is_inst = class_is_instance_of(args[0]->as.inst->cls, args[1]->as.cls);
+                        result = val_bool(is_inst);
+                    } else {
+                        result = val_bool(0);
+                    }
                 } else {
                     Value *fv = env_get(env, fname);
                     if (fv && fv->type==VAL_FUNC) {
@@ -507,6 +524,26 @@ Value *eval_expr(ASTNode *node, Env *env) {
                         Env *ce = env_new(m->closure ? m->closure : env);
                         env_set(ce, m->params[0], t);
                         b->closure = ce;
+                        Value *fv = val_new(VAL_FUNC); fv->as.func = b;
+                        res = fv;
+                    }
+                }
+            } else if (t && t->type==VAL_CLASS) {
+                /* static field access: ClassName.staticField */
+                Value *sf = find_static_field(t->as.cls, node->sval);
+                if (sf) { res = val_retain(sf); }
+                else {
+                    Function *sm = find_static_method(t->as.cls, node->sval);
+                    if (sm) {
+                        Function *b = calloc(1,sizeof(Function));
+                        b->name = strdup(sm->name);
+                        b->param_count = sm->param_count;
+                        if (b->param_count > 0) {
+                            b->params = malloc(b->param_count*sizeof(char*));
+                            for (int i=0;i<b->param_count;i++) b->params[i] = strdup(sm->params[i]);
+                        }
+                        b->body = sm->body;
+                        b->closure = sm->closure;
                         Value *fv = val_new(VAL_FUNC); fv->as.func = b;
                         res = fv;
                     }
@@ -693,10 +730,49 @@ Value *call_function(Function *fn, Value **args, int argc, Env *callEnv) {
 
 static Function *find_method(Class *cls, const char *name) {
     if (!cls) return NULL;
+    /* search own methods */
     for (int i = 0; i < cls->method_count; i++) {
         if (strcmp(cls->method_names[i], name) == 0) return cls->methods[i];
     }
+    /* search parent classes (inheritance) */
+    for (int i = 0; i < cls->parent_count; i++) {
+        Function *m = find_method(cls->parent_classes[i], name);
+        if (m) return m;
+    }
     return NULL;
+}
+
+static Function *find_static_method(Class *cls, const char *name) {
+    if (!cls) return NULL;
+    for (int i = 0; i < cls->static_method_count; i++) {
+        if (strcmp(cls->static_method_names[i], name) == 0) return cls->static_methods[i];
+    }
+    for (int i = 0; i < cls->parent_count; i++) {
+        Function *m = find_static_method(cls->parent_classes[i], name);
+        if (m) return m;
+    }
+    return NULL;
+}
+
+static Value *find_static_field(Class *cls, const char *name) {
+    if (!cls) return NULL;
+    for (int i = 0; i < cls->static_field_count; i++) {
+        if (strcmp(cls->static_field_names[i], name) == 0) return cls->static_field_vals[i];
+    }
+    for (int i = 0; i < cls->parent_count; i++) {
+        Value *v = find_static_field(cls->parent_classes[i], name);
+        if (v) return v;
+    }
+    return NULL;
+}
+
+static int class_is_instance_of(Class *cls, Class *target) {
+    if (!cls || !target) return 0;
+    if (cls == target) return 1;
+    for (int i = 0; i < cls->parent_count; i++) {
+        if (class_is_instance_of(cls->parent_classes[i], target)) return 1;
+    }
+    return 0;
 }
 
 static Value *instantiate(Class *cls, Value **args, int argc) {
@@ -704,6 +780,49 @@ static Value *instantiate(Class *cls, Value **args, int argc) {
     inst->cls = cls;
     Value *iv = val_new(VAL_INSTANCE);
     iv->as.inst = inst;
+
+    /* copy static fields to instance */
+    for (int i = 0; i < cls->static_field_count; i++) {
+        /* check if instance already has this field */
+        int found = 0;
+        for (int j = 0; j < inst->field_count; j++) {
+            if (strcmp(inst->fields[j], cls->static_field_names[i]) == 0) {
+                found = 1; break;
+            }
+        }
+        if (!found) {
+            if (inst->field_count == inst->field_cap) {
+                inst->field_cap = inst->field_cap?inst->field_cap*2:4;
+                inst->fields = realloc(inst->fields, inst->field_cap*sizeof(char*));
+                inst->field_vals = realloc(inst->field_vals, inst->field_cap*sizeof(Value*));
+            }
+            inst->fields[inst->field_count] = strdup(cls->static_field_names[i]);
+            inst->field_vals[inst->field_count] = val_retain(cls->static_field_vals[i]);
+            inst->field_count++;
+        }
+    }
+    /* copy from parents */
+    for (int p = 0; p < cls->parent_count; p++) {
+        Class *pc = cls->parent_classes[p];
+        for (int i = 0; i < pc->static_field_count; i++) {
+            int found = 0;
+            for (int j = 0; j < inst->field_count; j++) {
+                if (strcmp(inst->fields[j], pc->static_field_names[i]) == 0) {
+                    found = 1; break;
+                }
+            }
+            if (!found) {
+                if (inst->field_count == inst->field_cap) {
+                    inst->field_cap = inst->field_cap?inst->field_cap*2:4;
+                    inst->fields = realloc(inst->fields, inst->field_cap*sizeof(char*));
+                    inst->field_vals = realloc(inst->field_vals, inst->field_cap*sizeof(Value*));
+                }
+                inst->fields[inst->field_count] = strdup(pc->static_field_names[i]);
+                inst->field_vals[inst->field_count] = val_retain(pc->static_field_vals[i]);
+                inst->field_count++;
+            }
+        }
+    }
 
     Function *init = find_method(cls, "__init__");
     if (init) {
@@ -918,13 +1037,27 @@ static int exec_stmt(ASTNode *node, Env *env, Frame *fr) {
         case N_CLASS: {
             Class *cls = calloc(1,sizeof(Class));
             cls->name = strdup(node->sval);
+            /* handle base classes (inheritance) */
+            if (node->bases && node->base_count > 0) {
+                cls->parent_cap = node->base_count;
+                cls->parent_classes = calloc(node->base_count, sizeof(Class*));
+                for (int i = 0; i < node->base_count; i++) {
+                    /* base name is stored as string in bases array */
+                    Value *bv = env_get(env, node->bases[i]);
+                    if (bv && bv->type == VAL_CLASS) {
+                        cls->parent_classes[cls->parent_count++] = bv->as.cls;
+                    }
+                }
+            }
             if (node->block) {
                 ASTNode *blk = node->block;
                 for (int i=0;i<blk->body_count;i++) {
                     ASTNode *s = blk->body[i];
                     if (s->type == N_FN) {
+                        int is_static = (strncmp(s->sval, "static:", 7) == 0);
+                        const char *method_name = is_static ? s->sval + 7 : s->sval;
                         Function *fn = calloc(1,sizeof(Function));
-                        fn->name = strdup(s->sval);
+                        fn->name = strdup(method_name);
                         fn->param_count = s->param_count;
                         if (fn->param_count > 0) {
                             fn->params = malloc(fn->param_count*sizeof(char*));
@@ -932,14 +1065,25 @@ static int exec_stmt(ASTNode *node, Env *env, Frame *fr) {
                         }
                         fn->body = s->block ? s->block : ast_new(N_BLOCK);
                         fn->closure = env;
-                        if (cls->method_count == cls->method_cap) {
-                            cls->method_cap = cls->method_cap?cls->method_cap*2:4;
-                            cls->method_names = realloc(cls->method_names, cls->method_cap*sizeof(char*));
-                            cls->methods = realloc(cls->methods, cls->method_cap*sizeof(Function*));
+                        if (is_static) {
+                            if (cls->static_method_count == cls->static_method_cap) {
+                                cls->static_method_cap = cls->static_method_cap?cls->static_method_cap*2:4;
+                                cls->static_method_names = realloc(cls->static_method_names, cls->static_method_cap*sizeof(char*));
+                                cls->static_methods = realloc(cls->static_methods, cls->static_method_cap*sizeof(Function*));
+                            }
+                            cls->static_method_names[cls->static_method_count] = strdup(method_name);
+                            cls->static_methods[cls->static_method_count] = fn;
+                            cls->static_method_count++;
+                        } else {
+                            if (cls->method_count == cls->method_cap) {
+                                cls->method_cap = cls->method_cap?cls->method_cap*2:4;
+                                cls->method_names = realloc(cls->method_names, cls->method_cap*sizeof(char*));
+                                cls->methods = realloc(cls->methods, cls->method_cap*sizeof(Function*));
+                            }
+                            cls->method_names[cls->method_count] = strdup(method_name);
+                            cls->methods[cls->method_count] = fn;
+                            cls->method_count++;
                         }
-                        cls->method_names[cls->method_count] = strdup(s->sval);
-                        cls->methods[cls->method_count] = fn;
-                        cls->method_count++;
                     }
                 }
             }

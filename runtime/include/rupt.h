@@ -162,6 +162,18 @@ struct Class {
     Function **methods;
     int method_count;
     int method_cap;
+    Class **parent_classes;
+    int parent_count;
+    int parent_cap;
+    /* static fields and methods */
+    char **static_field_names;
+    Value **static_field_vals;
+    int static_field_count;
+    int static_field_cap;
+    char **static_method_names;
+    Function **static_methods;
+    int static_method_count;
+    int static_method_cap;
 };
 
 struct Instance {

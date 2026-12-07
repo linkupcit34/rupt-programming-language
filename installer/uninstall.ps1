@@ -1,6 +1,11 @@
 # RUPT Uninstaller
 # ================
 
+# Настройка кодировки UTF-8 для кириллицы
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::UTF8
+[Console]::InputEncoding = [System.Text.UTF8Encoding]::UTF8
+$OutputEncoding = [System.Text.UTF8Encoding]::UTF8
+
 $COLOR_RESET = [char]27 + "[0m"
 $COLOR_BOLD = [char]27 + "[1m"
 $COLOR_RED = [char]27 + "[31m"

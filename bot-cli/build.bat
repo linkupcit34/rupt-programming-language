@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 set TCC=C:\Users\lugov\Videos\aline\tools\tcc\tcc\tcc.exe
 set SRC_DIR=src
 set INCLUDE_DIR=include

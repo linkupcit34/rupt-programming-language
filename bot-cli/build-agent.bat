@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 set GPP=g++
 set SRC_DIR=src\agent
 set INCLUDE_DIR=include

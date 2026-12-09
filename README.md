@@ -226,6 +226,20 @@ Rupt grows thanks to contributors. Any contribution (code, docs, tests, ideas) h
 
 ---
 
+## ⚠️ Права на программы, написанные на Rupt
+
+Все программы, написанные на языке программирования Rupt, принадлежат **Козерацкому Никите Константиновичу**.  
+Он имеет полное право делать с ними всё, что сочтёт нужным, включая изменение, распространение, продажу и использование в любых целях.
+
+---
+
+## Programs Written in Rupt
+
+All programs written in the Rupt programming language belong to **Nikita Konstantinovich Kozeratsky**.  
+He has full right to do whatever he wants with them, including modification, distribution, sale, and use for any purpose.
+
+---
+
 ## License
 
 MIT License. See [LICENSE.md](LICENSE.md).

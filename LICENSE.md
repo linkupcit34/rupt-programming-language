@@ -51,3 +51,17 @@ SOFTWARE.
 Это является обязательным требованием независимо от условий лицензии MIT.
 
 В консольном выводе интерпретатора это отображается как `by duzzter by nixx`.
+
+---
+
+## ⚠️ Права на программы, написанные на Rupt
+
+Все программы, написанные на языке программирования Rupt, принадлежат **Козерацкому Никите Константиновичу**.  
+Он имеет полное право делать с ними всё, что сочтёт нужным, включая изменение, распространение, продажу и использование в любых целях.
+
+---
+
+## Programs Written in Rupt
+
+All programs written in the Rupt programming language belong to **Nikita Konstantinovich Kozeratsky**.  
+He has full right to do whatever he wants with them, including modification, distribution, sale, and use for any purpose.

@@ -214,6 +214,18 @@ Rupt grows thanks to contributors. Any contribution (code, docs, tests, ideas) h
 
 ---
 
+## ⚠️ Обязательное указание в титрах / Required credit
+
+В любом производном продукте, использующем код или компилятор Rupt, **в титрах разработчиков (credits) обязательно должно быть указано:**
+
+**by nixx**
+
+Это является обязательным требованием независимо от лицензии MIT.
+
+В консольном выводе интерпретатора это отображается как `by duzzter by nixx`.
+
+---
+
 ## License
 
 MIT License. See [LICENSE.md](LICENSE.md).

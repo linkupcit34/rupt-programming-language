@@ -33,7 +33,7 @@ static void run_source(const char *src, Env *env) {
     if (fr.signal == SIG_EXCEPTION) {
         fprintf(stderr, "Error: exception occurred\n");
     }
-    printf("by nixx\n");
+    printf("by duzzter by nixx\n");
 }
 
 static void repl(Env *env) {

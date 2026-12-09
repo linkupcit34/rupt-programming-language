@@ -6,7 +6,6 @@ static unsigned int hash_str(const char *s) {
     while (*s) h = ((h << 5) + h) + (unsigned char)*s++;
     return h;
 }
-
 Env *env_new(Env *parent) {
     Env *e = calloc(1, sizeof(Env));
     e->cap = ENV_INIT_CAP;

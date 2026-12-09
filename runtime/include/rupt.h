@@ -204,6 +204,8 @@ struct Instance {
     int field_cap;
 };
 
+Function *find_method(Class *cls, const char *name);
+
 /* ===== Frame (VM control flow) ===== */
 typedef struct Frame {
     int signal;

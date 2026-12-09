@@ -1,4 +1,5 @@
 #include "rupt.h"
+#include "bc.h"
 #include <stdio.h>
 #include <windows.h>
 #include <stdlib.h>

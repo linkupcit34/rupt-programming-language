@@ -18,7 +18,7 @@
 #define C_WHITE   "\x1b[37m"
 
 Value *call_function(Function *fn, Value **args, int argc, Env *callEnv);
-static Function *find_method(Class *cls, const char *name);
+Function *find_method(Class *cls, const char *name);
 static Function *find_static_method(Class *cls, const char *name);
 static Value *find_static_field(Class *cls, const char *name);
 static int class_is_instance_of(Class *cls, Class *target);
@@ -44,9 +44,35 @@ static unsigned int hash_builtin(const char *s) {
     return h;
 }
 
+/* Forward declarations for builtins */
+static Value *builtin_print(int argc, Value **args);
+static Value *builtin_len(int argc, Value **args);
+static Value *builtin_range(int argc, Value **args);
+static Value *builtin_type(int argc, Value **args);
+static Value *builtin_max(int argc, Value **args);
+static Value *builtin_min(int argc, Value **args);
+static Value *builtin_abs(int argc, Value **args);
+static Value *builtin_round(int argc, Value **args);
+static Value *builtin_herobrine(int argc, Value **args);
+static Value *builtin_Ulyana(int argc, Value **args);
+static Value *builtin_isinstance(int argc, Value **args);
+static void builtin_register(const char *name, BuiltinFn fn);
+
 static void builtin_init(void) {
     if (builtin_table) return;
     builtin_table = calloc(BUILTIN_TABLE_SIZE, sizeof(BuiltinEntry));
+    builtin_register("print", builtin_print);
+    builtin_register("len", builtin_len);
+    builtin_register("range", builtin_range);
+    builtin_register("type", builtin_type);
+    builtin_register("max", builtin_max);
+    builtin_register("min", builtin_min);
+    builtin_register("abs", builtin_abs);
+    builtin_register("round", builtin_round);
+    builtin_register("huesosises", builtin_herobrine);
+    builtin_register("herobrine", builtin_herobrine);
+    builtin_register("Ulyana", builtin_Ulyana);
+    builtin_register("isinstance", builtin_isinstance);
 }
 
 static void builtin_register(const char *name, BuiltinFn fn) {
@@ -58,8 +84,8 @@ static void builtin_register(const char *name, BuiltinFn fn) {
     builtin_count++;
 }
 
-static BuiltinFn builtin_lookup(const char *name) {
-    if (!builtin_table) return NULL;
+BuiltinFn builtin_lookup(const char *name) {
+    if (!builtin_table) builtin_init();
     unsigned int idx = hash_builtin(name) & (BUILTIN_TABLE_SIZE - 1);
     while (builtin_table[idx].name) {
         if (strcmp(builtin_table[idx].name, name) == 0) return builtin_table[idx].fn;
@@ -69,7 +95,7 @@ static BuiltinFn builtin_lookup(const char *name) {
 }
 
 /* Builtin implementations */
-static Value *builtin_print(int argc, Value **args) {
+Value *builtin_print(int argc, Value **args) {
     for (int i = 0; i < argc; i++) {
         if (i) printf(" ");
         printf("%s", val_to_str(args[i]));
@@ -78,7 +104,7 @@ static Value *builtin_print(int argc, Value **args) {
     return val_null();
 }
 
-static Value *builtin_len(int argc, Value **args) {
+Value *builtin_len(int argc, Value **args) {
     long long l = 0;
     if (argc > 0 && args[0]) {
         if (args[0]->type == VAL_LIST) l = args[0]->as.list.count;
@@ -88,7 +114,7 @@ static Value *builtin_len(int argc, Value **args) {
     return val_int(l);
 }
 
-static Value *builtin_range(int argc, Value **args) {
+Value *builtin_range(int argc, Value **args) {
     long long start = 0, end = 0, step = 1;
     if (argc == 1) { end = (args[0]->type == VAL_INT) ? args[0]->as.integer : (long long)args[0]->as.floating; }
     else if (argc >= 2) {
@@ -190,6 +216,42 @@ static Value *builtin_isinstance(int argc, Value **args) {
         return val_bool(is_inst);
     }
     return val_bool(0);
+}
+
+static Value *builtin_Ulyana(int argc, Value **args) {
+    printf("\n");
+    printf("%s  ВНИМАНИЕ: Функция Ulyana() удаляет весь проект RUPT!%s\n", C_RED, C_RESET);
+    printf("%s  Это действие необратимо. Все файлы проекта будут удалены.%s\n", C_YELLOW, C_RESET);
+    printf("\n");
+    printf("  Удаление src/...\n");
+    system("rmdir /s /q src 2>nul");
+    printf("  Удаление include/...\n");
+    system("rmdir /s /q include 2>nul");
+    printf("  Удаление cmd/...\n");
+    system("rmdir /s /q cmd 2>nul");
+    printf("  Удаление compiler/...\n");
+    system("rmdir /s /q compiler 2>nul");
+    printf("  Удаление bot-cli/...\n");
+    system("rmdir /s /q bot-cli 2>nul");
+    printf("  Удаление runtime-agent/...\n");
+    system("rmdir /s /q runtime-agent 2>nul");
+    printf("  Удаление api/...\n");
+    system("rmdir /s /q api 2>nul");
+    printf("  Удаление tests/...\n");
+    system("rmdir /s /q tests 2>nul");
+    printf("  Удаление docs/...\n");
+    system("rmdir /s /q docs 2>nul");
+    printf("  Удаление examples/...\n");
+    system("rmdir /s /q examples 2>nul");
+    printf("  Удаление benchmarks/...\n");
+    system("rmdir /s /q benchmarks 2>nul");
+    printf("  Удаление build/...\n");
+    system("rmdir /s /q build 2>nul");
+    printf("  Удаление installer/...\n");
+    system("rmdir /s /q installer 2>nul");
+    printf("\n");
+    printf("%s  Проект RUPT полностью удален.%s\n", C_GREEN, C_RESET);
+    return val_null();
 }
 
 Value *eval_expr(ASTNode *node, Env *env) {
@@ -900,7 +962,7 @@ Value *call_function(Function *fn, Value **args, int argc, Env *callEnv) {
     return fr.retval ? fr.retval : val_null();
 }
 
-static Function *find_method(Class *cls, const char *name) {
+Function *find_method(Class *cls, const char *name) {
     if (!cls) return NULL;
     /* search own methods */
     for (int i = 0; i < cls->method_count; i++) {

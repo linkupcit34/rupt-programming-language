@@ -5,6 +5,19 @@ Modern programming language with its own interpreter, bytecode, and **Bricks** p
 
 ---
 
+## ⚠️ Права собственности / Ownership
+
+**Rupt является частью экосистемы приложения Duzzter (социальная сеть).**  
+**Rupt is part of the Duzzter application ecosystem (social network).**
+
+Авторские права на язык и компилятор принадлежат **Duzzter**.  
+Copyright for the language and compiler belongs to **Duzzter**.
+
+Язык **можно свободно использовать**, модифицировать и распространять на условиях лицензии MIT (см. LICENSE.md).  
+The language **can be freely used, modified, and distributed** under the MIT License terms (see LICENSE.md).
+
+---
+
 ## Русский
 
 ### Описание
@@ -84,7 +97,7 @@ $ rupt program.rupt
 13
 21
 34
-by cit
+by duzzter
 ```
 
 ### Bricks (пакеты)
@@ -182,7 +195,7 @@ $ rupt program.rupt
 13
 21
 34
-by cit
+by duzzter
 ```
 
 ### Bricks (packages)
@@ -207,4 +220,5 @@ MIT License. See [LICENSE.md](LICENSE.md).
 
 ---
 
-© 2026 Rupt contributors
+© 2026 Duzzter (социальная сеть / social network).  
+Rupt language is owned by Duzzter but is free to use under the MIT License.

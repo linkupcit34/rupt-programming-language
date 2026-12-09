@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Rupt contributors
+Copyright (c) 2026 Duzzter (социальная сеть / social network)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -24,7 +24,7 @@ SOFTWARE.
 
 Лицензия MIT
 
-Авторские права (c) 2026 Рупт контрибьюторы
+Авторские права (c) 2026 Duzzter (социальная сеть)
 
 Разрешение предоставляется бесплатно любому лицу, получившему копию
 этого программного обеспечения и сопутствующих файлов документации

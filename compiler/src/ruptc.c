@@ -627,7 +627,7 @@ int main(int argc, char **argv) {
     fprintf(out, "    Env *env = env_new(NULL);\n");
     fprintf(out, "    Frame fr; fr.signal = SIG_NONE; fr.retval = NULL; fr.exc = NULL;\n");
     emit_block(prog, 4);
-    fprintf(out, "    printf(\"by cit\\n\");\n");
+    fprintf(out, "    printf(\"by duzzter\\n\");\n");
     fprintf(out, "    return 0;\n");
     fprintf(out, "}\n");
 

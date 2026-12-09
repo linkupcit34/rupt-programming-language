@@ -25,6 +25,173 @@ static int class_is_instance_of(Class *cls, Class *target);
 static Value *instantiate(Class *cls, Value **args, int argc);
 static Frame *FR = NULL;
 
+/* ===== Builtin function hash table ===== */
+#define BUILTIN_TABLE_SIZE 64
+
+typedef Value *(*BuiltinFn)(int argc, Value **args);
+
+typedef struct {
+    char *name;
+    BuiltinFn fn;
+} BuiltinEntry;
+
+static BuiltinEntry *builtin_table = NULL;
+static int builtin_count = 0;
+
+static unsigned int hash_builtin(const char *s) {
+    unsigned int h = 5381;
+    while (*s) h = ((h << 5) + h) + (unsigned char)*s++;
+    return h;
+}
+
+static void builtin_init(void) {
+    if (builtin_table) return;
+    builtin_table = calloc(BUILTIN_TABLE_SIZE, sizeof(BuiltinEntry));
+}
+
+static void builtin_register(const char *name, BuiltinFn fn) {
+    if (!builtin_table) builtin_init();
+    unsigned int idx = hash_builtin(name) & (BUILTIN_TABLE_SIZE - 1);
+    while (builtin_table[idx].name) idx = (idx + 1) & (BUILTIN_TABLE_SIZE - 1);
+    builtin_table[idx].name = strdup(name);
+    builtin_table[idx].fn = fn;
+    builtin_count++;
+}
+
+static BuiltinFn builtin_lookup(const char *name) {
+    if (!builtin_table) return NULL;
+    unsigned int idx = hash_builtin(name) & (BUILTIN_TABLE_SIZE - 1);
+    while (builtin_table[idx].name) {
+        if (strcmp(builtin_table[idx].name, name) == 0) return builtin_table[idx].fn;
+        idx = (idx + 1) & (BUILTIN_TABLE_SIZE - 1);
+    }
+    return NULL;
+}
+
+/* Builtin implementations */
+static Value *builtin_print(int argc, Value **args) {
+    for (int i = 0; i < argc; i++) {
+        if (i) printf(" ");
+        printf("%s", val_to_str(args[i]));
+    }
+    printf("\n");
+    return val_null();
+}
+
+static Value *builtin_len(int argc, Value **args) {
+    long long l = 0;
+    if (argc > 0 && args[0]) {
+        if (args[0]->type == VAL_LIST) l = args[0]->as.list.count;
+        else if (args[0]->type == VAL_STR) l = strlen(args[0]->as.string);
+        else if (args[0]->type == VAL_MAP) l = args[0]->as.map.count;
+    }
+    return val_int(l);
+}
+
+static Value *builtin_range(int argc, Value **args) {
+    long long start = 0, end = 0, step = 1;
+    if (argc == 1) { end = (args[0]->type == VAL_INT) ? args[0]->as.integer : (long long)args[0]->as.floating; }
+    else if (argc >= 2) {
+        start = args[0]->type == VAL_INT ? args[0]->as.integer : (long long)args[0]->as.floating;
+        end = args[1]->type == VAL_INT ? args[1]->as.integer : (long long)args[1]->as.floating;
+        if (argc >= 3) step = args[2]->type == VAL_INT ? args[2]->as.integer : (long long)args[2]->as.floating;
+    }
+    Value *r = calloc(1, sizeof(Value));
+    r->type = VAL_RANGE; r->refcount = 1;
+    r->as.range.cur = start; r->as.range.end = end; r->as.range.step = step; r->as.range.done = 0;
+    return r;
+}
+
+static Value *builtin_type(int argc, Value **args) {
+    if (argc < 1) return val_null();
+    const char *tn = "null";
+    switch (args[0]->type) {
+        case VAL_NULL: tn = "null"; break;
+        case VAL_BOOL: tn = "bool"; break;
+        case VAL_INT: tn = "int"; break;
+        case VAL_FLOAT: tn = "float"; break;
+        case VAL_STR: tn = "str"; break;
+        case VAL_LIST: tn = "list"; break;
+        case VAL_MAP: tn = "map"; break;
+        case VAL_FUNC: tn = "func"; break;
+        case VAL_CLASS: tn = "class"; break;
+        case VAL_INSTANCE: tn = "instance"; break;
+        case VAL_MODULE: tn = "module"; break;
+        case VAL_RANGE: tn = "range"; break;
+        case VAL_TUPLE: tn = "tuple"; break;
+        case VAL_SET: tn = "set"; break;
+        case VAL_NONE: tn = "none"; break;
+    }
+    return val_str(tn);
+}
+
+static Value *builtin_max(int argc, Value **args) {
+    if (argc < 1) return val_null();
+    Value *best = args[0];
+    for (int i = 1; i < argc; i++) {
+        if ((args[i]->type == VAL_INT || args[i]->type == VAL_FLOAT) &&
+            (best->type == VAL_INT || best->type == VAL_FLOAT)) {
+            double a = args[i]->type == VAL_INT ? (double)args[i]->as.integer : args[i]->as.floating;
+            double b = best->type == VAL_INT ? (double)best->as.integer : best->as.floating;
+            if (a > b) best = args[i];
+        }
+    }
+    return val_retain(best);
+}
+
+static Value *builtin_min(int argc, Value **args) {
+    if (argc < 1) return val_null();
+    Value *best = args[0];
+    for (int i = 1; i < argc; i++) {
+        if ((args[i]->type == VAL_INT || args[i]->type == VAL_FLOAT) &&
+            (best->type == VAL_INT || best->type == VAL_FLOAT)) {
+            double a = args[i]->type == VAL_INT ? (double)args[i]->as.integer : args[i]->as.floating;
+            double b = best->type == VAL_INT ? (double)best->as.integer : best->as.floating;
+            if (a < b) best = args[i];
+        }
+    }
+    return val_retain(best);
+}
+
+static Value *builtin_abs(int argc, Value **args) {
+    if (argc < 1) return val_null();
+    if (args[0]->type == VAL_INT) {
+        long long v = args[0]->as.integer;
+        return val_int(v < 0 ? -v : v);
+    } else if (args[0]->type == VAL_FLOAT) {
+        double v = args[0]->as.floating;
+        return val_float(v < 0 ? -v : v);
+    }
+    return val_null();
+}
+
+static Value *builtin_round(int argc, Value **args) {
+    if (argc < 1) return val_null();
+    if (args[0]->type == VAL_INT) {
+        return val_retain(args[0]);
+    } else if (args[0]->type == VAL_FLOAT) {
+        double v = args[0]->as.floating;
+        long long r = (long long)(v + 0.5);
+        if (v < 0) r = (long long)(v - 0.5);
+        return val_int(r);
+    }
+    return val_null();
+}
+
+static Value *builtin_herobrine(int argc, Value **args) {
+    printf("herobrine i love u ur brother nothing no understand\n");
+    return val_null();
+}
+
+static Value *builtin_isinstance(int argc, Value **args) {
+    if (argc < 2) return val_bool(0);
+    if (args[0] && args[0]->type == VAL_INSTANCE && args[1] && args[1]->type == VAL_CLASS) {
+        int is_inst = class_is_instance_of(args[0]->as.inst->cls, args[1]->as.cls);
+        return val_bool(is_inst);
+    }
+    return val_bool(0);
+}
+
 Value *eval_expr(ASTNode *node, Env *env) {
     if (!node) return val_null();
     switch (node->type) {
@@ -43,21 +210,21 @@ Value *eval_expr(ASTNode *node, Env *env) {
         case N_UNARY: {
             Value *o = eval_expr(node->operand, env);
             if (!o) return NULL;
-            if (strcmp(node->op, "-")==0) {
+            if (node->opcode == OP_NEG) {
                 if (o->type == VAL_INT) { long long r=-o->as.integer; val_release(o); return val_int(r); }
                 if (o->type == VAL_FLOAT) { double r=-o->as.floating; val_release(o); return val_float(r); }
             }
-            if (strcmp(node->op, "not")==0) { int t = val_truthy(o); val_release(o); return val_bool(!t); }
+            if (node->opcode == OP_NOT) { int t = val_truthy(o); val_release(o); return val_bool(!t); }
             return o;
         }
         case N_BINARY: {
-            const char *op = node->op;
-            if (strcmp(op, "and")==0) { Value *l = eval_expr(node->left, env); if (!l) return NULL; if (!val_truthy(l)) return l; val_release(l); return eval_expr(node->right, env); }
-            if (strcmp(op, "or")==0) { Value *l = eval_expr(node->left, env); if (!l) return NULL; if (val_truthy(l)) return l; val_release(l); return eval_expr(node->right, env); }
+            OpCode op = node->opcode;
+            if (op == OP_AND) { Value *l = eval_expr(node->left, env); if (!l) return NULL; if (!val_truthy(l)) return l; val_release(l); return eval_expr(node->right, env); }
+            if (op == OP_OR) { Value *l = eval_expr(node->left, env); if (!l) return NULL; if (val_truthy(l)) return l; val_release(l); return eval_expr(node->right, env); }
             Value *l = eval_expr(node->left, env); if (!l) return NULL;
             Value *r = eval_expr(node->right, env);
             if (!r) { val_release(l); return NULL; }
-            if (strcmp(op, "+")==0) {
+            if (op == OP_ADD) {
                 if (l->type == VAL_STR || r->type == VAL_STR) {
                     char buf[4096];
                     char *ls = strdup(val_to_str(l));
@@ -84,7 +251,7 @@ Value *eval_expr(ASTNode *node, Env *env) {
                 val_release(l); val_release(r);
                 return val_float(dl+dr);
             }
-            if (strcmp(op, "-")==0) {
+            if (op == OP_SUB) {
                 if (l->type == VAL_INT && r->type == VAL_INT) {
                     long long x = l->as.integer - r->as.integer;
                     val_release(l); val_release(r);
@@ -95,7 +262,7 @@ Value *eval_expr(ASTNode *node, Env *env) {
                 val_release(l); val_release(r);
                 return val_float(dl-dr);
             }
-            if (strcmp(op, "*")==0) {
+            if (op == OP_MUL) {
                 if (l->type == VAL_STR && r->type == VAL_INT) {
                     int n = r->as.integer;
                     char buf[4096]; buf[0]=0; int pos=0;
@@ -114,13 +281,13 @@ Value *eval_expr(ASTNode *node, Env *env) {
                 val_release(l); val_release(r);
                 return val_float(dl*dr);
             }
-            if (strcmp(op, "/")==0) {
+            if (op == OP_DIV) {
                 double dl = l->type == VAL_INT ? l->as.integer : l->as.floating;
                 double dr = r->type == VAL_INT ? r->as.integer : r->as.floating;
                 val_release(l); val_release(r);
                 return val_float(dl/dr);
             }
-            if (strcmp(op, "%")==0) {
+            if (op == OP_MOD) {
                 if (l->type == VAL_INT && r->type == VAL_INT) {
                     long long x = l->as.integer % r->as.integer;
                     val_release(l); val_release(r);
@@ -131,22 +298,22 @@ Value *eval_expr(ASTNode *node, Env *env) {
                 val_release(l); val_release(r);
                 return val_float(fmod(dl,dr));
             }
-            if (strcmp(op, "**")==0) {
+            if (op == OP_POW) {
                 double dl = l->type == VAL_INT ? l->as.integer : l->as.floating;
                 double dr = r->type == VAL_INT ? r->as.integer : r->as.floating;
                 val_release(l); val_release(r);
                 return val_float(pow(dl,dr));
             }
-            if (strcmp(op, "==")==0) { int e=val_equals(l,r); val_release(l); val_release(r); return val_bool(e); }
-            if (strcmp(op, "!=")==0) { int e=val_equals(l,r); val_release(l); val_release(r); return val_bool(!e); }
-            if (strcmp(op, "<")==0||strcmp(op, ">")==0||strcmp(op, "<=")==0||strcmp(op, ">=")==0) {
+            if (op == OP_EQ) { int e=val_equals(l,r); val_release(l); val_release(r); return val_bool(e); }
+            if (op == OP_NE) { int e=val_equals(l,r); val_release(l); val_release(r); return val_bool(!e); }
+            if (op == OP_LT || op == OP_GT || op == OP_LE || op == OP_GE) {
                 double dl, dr;
                 if (l->type == VAL_STR && r->type == VAL_STR) {
                     int c = strcmp(l->as.string, r->as.string);
                     int res=0;
-                    if (strcmp(op, "<")==0) res = c<0;
-                    else if (strcmp(op, ">")==0) res = c>0;
-                    else if (strcmp(op, "<=")==0) res = c<=0;
+                    if (op == OP_LT) res = c<0;
+                    else if (op == OP_GT) res = c>0;
+                    else if (op == OP_LE) res = c<=0;
                     else res = c>=0;
                     val_release(l); val_release(r);
                     return val_bool(res);
@@ -154,15 +321,15 @@ Value *eval_expr(ASTNode *node, Env *env) {
                 dl = l->type == VAL_INT ? l->as.integer : l->as.floating;
                 dr = r->type == VAL_INT ? r->as.integer : r->as.floating;
                 int res=0;
-                if (strcmp(op, "<")==0) res = dl<dr;
-                else if (strcmp(op, ">")==0) res = dl>dr;
-                else if (strcmp(op, "<=")==0) res = dl<=dr;
+                if (op == OP_LT) res = dl<dr;
+                else if (op == OP_GT) res = dl>dr;
+                else if (op == OP_LE) res = dl<=dr;
                 else res = dl>=dr;
                 val_release(l); val_release(r);
                 return val_bool(res);
             }
-            if (strcmp(op, "is")==0) { int e = (l==r); val_release(l); val_release(r); return val_bool(e); }
-            if (strcmp(op, "is not")==0) { int e = (l!=r); val_release(l); val_release(r); return val_bool(!e); }
+            if (op == OP_IS) { int e = (l==r); val_release(l); val_release(r); return val_bool(e); }
+            if (op == OP_ISNOT) { int e = (l!=r); val_release(l); val_release(r); return val_bool(!e); }
             val_release(l); val_release(r);
             return val_null();
         }
@@ -189,7 +356,11 @@ Value *eval_expr(ASTNode *node, Env *env) {
             char *fname = NULL;
             if (node->target && node->target->type == N_IDENT) fname = node->target->sval;
             if (!result && fname) {
-                if (strcmp(fname,"print")==0) {
+                BuiltinFn bf = builtin_lookup(fname);
+                if (bf) {
+                    result = bf(argc, args);
+                } else {
+                    if (strcmp(fname,"print")==0) {
                     for (int i=0; i<argc; i++) {
                         if (i) printf(" ");
                         printf("%s", val_to_str(args[i]));
@@ -408,6 +579,7 @@ Value *eval_expr(ASTNode *node, Env *env) {
                         if (FR) { FR->signal=SIG_EXCEPTION; FR->exc=val_str("NameError"); }
                         result = NULL;
                     }
+                }
                 }
             }
             if (!result) result = val_null();

@@ -1,0 +1,74 @@
+rupt
+# Benchmark: Arithmetic
+start = 0
+i = 0
+sum = 0
+while i < 100000:
+    sum = sum + i
+    i = i + 1
+print("Arithmetic sum:", sum)
+
+# Benchmark: Function calls
+i = 0
+total = 0
+while i < 50000:
+    total = total + 1
+    i = i + 1
+print("Function call total:", total)
+
+# Benchmark: Loops with conditionals
+i = 0
+evens = 0
+odds = 0
+while i < 50000:
+    if i % 2 == 0:
+        evens = evens + 1
+    else:
+        odds = odds + 1
+    i = i + 1
+print("Evens:", evens, "Odds:", odds)
+
+# Benchmark: String operations
+s = ""
+i = 0
+while i < 10000:
+    s = s + "x"
+    i = i + 1
+print("String length:", len(s))
+
+# Benchmark: List operations
+lst = []
+i = 0
+while i < 20000:
+    lst = lst + [i]
+    i = i + 1
+print("List count:", len(lst))
+
+# Benchmark: Map operations
+m = {}
+i = 0
+while i < 10000:
+    m["k" + str(i)] = i
+    i = i + 1
+print("Map count:", len(m))
+
+# Benchmark: Nested loops
+i = 0
+nested_sum = 0
+while i < 1000:
+    j = 0
+    while j < 1000:
+        nested_sum = nested_sum + 1
+        j = j + 1
+    i = i + 1
+print("Nested sum:", nested_sum)
+
+# Benchmark: Recursion (factorial)
+def fact(n):
+    if n <= 1:
+        return 1
+    return n * fact(n - 1)
+
+print("Factorial(20):", fact(20))
+
+print("=== Benchmark Complete ===")

@@ -59,9 +59,19 @@ typedef struct Class Class;
 typedef struct Instance Instance;
 typedef struct Env Env;
 
+/* ===== OpCodes for fast dispatch ===== */
+typedef enum {
+    OP_NONE,
+    OP_ADD, OP_SUB, OP_MUL, OP_DIV, OP_MOD, OP_POW,
+    OP_EQ, OP_NE, OP_LT, OP_GT, OP_LE, OP_GE,
+    OP_AND, OP_OR, OP_NOT, OP_NEG, OP_IS, OP_ISNOT,
+    OP_IN
+} OpCode;
+
 /* AST Node */
 struct ASTNode {
     NodeType type;
+    OpCode opcode;           // fast dispatch for binary/unary ops
     struct ASTNode **children; int child_count; int child_cap;
     char *sval;
     long long ival;
@@ -79,7 +89,7 @@ struct ASTNode {
     struct ASTNode *return_type;
     struct ASTNode *target;
     struct ASTNode *value;
-    char *op;
+    char *op;                // kept for compatibility
     struct ASTNode **args; int arg_count; int arg_cap;
     int *arg_kind;
     char **arg_names;
@@ -134,9 +144,14 @@ int val_truthy(Value *);
 int val_equals(Value *, Value *);
 char *val_to_str(Value *);
 
-/* ===== Environment ===== */
+/* ===== Environment (hash map for O(1) lookup) ===== */
+#define ENV_INIT_CAP 16
+
 struct Env {
-    char **keys; Value **vals; int count; int cap;
+    char **keys;       // NULL if slot empty, otherwise key string
+    Value **vals;      // corresponding value
+    int count;
+    int cap;           // power of 2
     struct Env *parent;
 };
 
@@ -144,6 +159,11 @@ Env *env_new(Env *parent);
 Value *env_get(Env *e, const char *name);
 void env_set(Env *e, const char *name, Value *v);
 int env_has(Env *e, const char *name);
+
+/* ===== Integer Interning ===== */
+#define INT_INTERN_MIN -256
+#define INT_INTERN_MAX 256
+Value *val_int_interned(long long x);
 
 /* ===== Function System ===== */
 struct Function {

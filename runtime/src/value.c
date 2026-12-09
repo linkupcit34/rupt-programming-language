@@ -1,6 +1,30 @@
 #include "rupt.h"
 #include <string.h>
 
+/* Integer interning cache for -256 to 256 */
+static Value *int_intern_cache[512] = {NULL};
+static int intern_initialized = 0;
+
+static void intern_init(void) {
+    if (intern_initialized) return;
+    for (int i = INT_INTERN_MIN; i <= INT_INTERN_MAX; i++) {
+        Value *v = calloc(1, sizeof(Value));
+        v->type = VAL_INT;
+        v->refcount = 1000000; // effectively immortal
+        v->as.integer = (long long)i;
+        int_intern_cache[i - INT_INTERN_MIN] = v;
+    }
+    intern_initialized = 1;
+}
+
+Value *val_int_interned(long long x) {
+    if (!intern_initialized) intern_init();
+    if (x >= INT_INTERN_MIN && x <= INT_INTERN_MAX) {
+        return int_intern_cache[x - INT_INTERN_MIN];
+    }
+    return val_int(x);
+}
+
 Value *val_new(ValType t) {
     Value *v = calloc(1, sizeof(Value));
     v->type = t; v->refcount = 1;
@@ -8,7 +32,7 @@ Value *val_new(ValType t) {
 }
 Value *val_null(void){ return val_new(VAL_NULL); }
 Value *val_bool(int b){ Value*v=val_new(VAL_BOOL); v->as.boolean=b?1:0; return v; }
-Value *val_int(long long x){ Value*v=val_new(VAL_INT); v->as.integer=x; return v; }
+Value *val_int(long long x){ return val_int_interned(x); }
 Value *val_float(double x){ Value*v=val_new(VAL_FLOAT); v->as.floating=x; return v; }
 Value *val_str(const char *s){ Value*v=val_new(VAL_STR); v->as.string=strdup(s?s:""); return v; }
 Value *val_list(void){ Value*v=val_new(VAL_LIST); v->as.list.items=NULL; v->as.list.count=0; v->as.list.cap=0; return v; }
